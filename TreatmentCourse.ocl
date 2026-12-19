@@ -1,0 +1,71 @@
+
+-- LH Medical Treatment Management System
+-- OCL Specification: TreatmentCourse
+
+-- OCL-01: Every treatment course must have a valid client.
+context TreatmentCourse
+inv ValidClient:
+    self.client <> null
+
+-- OCL-02: Estimated and final costs cannot be negative.
+context TreatmentCourse
+inv NonNegativeEstimatedCost:
+    self.estimatedCost >= 0
+
+context TreatmentCourse
+inv NonNegativeFinalCost:
+    self.finalCost >= 0
+
+-- OCL-03: An approved course must have client approval.
+context TreatmentCourse
+inv ApprovedRequiresClientApproval:
+    self.status = Status::APPROVED
+    implies self.clientApproved = true
+
+-- OCL-04: A completed course must have a completion date.
+context TreatmentCourse
+inv CompletedHasCompletionDate:
+    self.status = Status::COMPLETED
+    implies self.completionDate <> null
+
+-- OCL-05: An approved course must contain at least one medical service.
+context TreatmentCourse
+inv ApprovedHasMedicalServices:
+    self.status = Status::APPROVED
+    implies self.medicalServices->notEmpty()
+
+-- OCL-06: Only cancelled courses can be restarted.
+context TreatmentCourse::restartCourse()
+pre CancelledCourseOnly:
+    self.status = Status::CANCELLED
+
+post CourseRestarted:
+    self.status = Status::PLANNED
+    and self.clientApproved = false
+    and self.finalCost = 0
+
+-- OCL-07: Treatment can start only after approval.
+context TreatmentCourse::startTreatment()
+pre ClientApprovalRequired:
+    self.clientApproved = true
+    and self.status = Status::APPROVED
+
+post TreatmentStarted:
+    self.status = Status::IN_PROGRESS
+    and self.startDate <> null
+
+-- OCL-08: A course cannot be cancelled if already completed.
+context TreatmentCourse::cancelCourse()
+pre CourseNotCompleted:
+    self.status <> Status::COMPLETED
+    and self.status <> Status::CANCELLED
+
+post CourseCancelled:
+    self.status = Status::CANCELLED
+    and self.clientApproved = false
+
+-- OCL-09: A completed course must have a non-negative final cost.
+context TreatmentCourse
+inv CompletedHasValidFinalCost:
+    self.status = Status::COMPLETED
+    implies self.finalCost >= 0
